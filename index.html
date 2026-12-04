@@ -1,7 +1,219 @@
-<!-- ... existing code ... -->
-          <!-- Selector de Cliente -->
-          <div>
-            <div class="flex items-center justify-between mb-1">
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema Integral Jesa Solutions - Cotizaciones, Facturas y QR</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- QRCode.js para generación local instantánea de códigos QR -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            jesa: {
+              navy: '#0F172A',
+              blue: '#0284C7',
+              orange: '#F37021',
+              orangeHover: '#D95D14',
+              light: '#F4F7FA'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F1F5F9;
+      color: #0F172A;
+    }
+
+    /* Estilos limpios de impresión para Cotización / Factura o Etiqueta QR */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #print-area, #print-area * {
+        visibility: visible;
+      }
+      #print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        margin: 0;
+        padding: 16px !important;
+        box-shadow: none !important;
+        border: none !important;
+        background: #FFFFFF !important;
+      }
+      body.printing-label #print-area,
+      body.printing-label #print-area * {
+        visibility: hidden;
+      }
+      body.printing-label #qr-label-print-area,
+      body.printing-label #qr-label-print-area * {
+        visibility: visible;
+      }
+      body.printing-label #qr-label-print-area {
+        position: absolute;
+        left: 50%;
+        top: 24px;
+        transform: translateX(-50%);
+        border: 2px dashed #0F172A !important;
+        box-shadow: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Contenedor de notificaciones toast -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- BARRA SUPERIOR DE NAVEGACIÓN -->
+  <header class="bg-[#0F172A] text-white shadow-lg sticky top-0 z-40 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3 gap-3">
+        <!-- Marca Oficial Jesa Solutions -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="bg-white p-1.5 rounded-xl shadow-sm flex items-center justify-center">
+              <svg width="34" height="34" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="boltGradNav" x1="55" y1="12" x2="55" y2="95" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#FFA726"/>
+                    <stop offset="55%" stop-color="#F37021"/>
+                    <stop offset="100%" stop-color="#E65100"/>
+                  </linearGradient>
+                  <linearGradient id="ringGradNav" x1="20" y1="25" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#0284C7"/>
+                    <stop offset="100%" stop-color="#0F172A"/>
+                  </linearGradient>
+                </defs>
+                <path d="M44 26.5C27.5 33.2 16 49.4 16 68.2C16 93 36.1 113 60.8 113C76.2 113 89.8 105.2 97.8 93.3C89.5 101.8 77.9 107 65 107C41.2 107 22 87.8 22 64C22 48.2 30.5 34.4 43.2 27L44 26.5Z" fill="url(#ringGradNav)"/>
+                <path d="M76 26.5C92.5 33.2 104 49.4 104 68.2C104 91.5 86.2 110.7 63.4 112.8C82.4 109.2 96.8 92.5 96.8 72.4C96.8 53.3 83.8 37.3 66.2 32.7L76 26.5Z" fill="url(#ringGradNav)"/>
+                <path d="M42 28C27 35 17 50 17 67.5C17 91.5 36.5 111 60.5 111C71.5 111 81.5 106.9 89.2 100.1C81.8 104.5 73.1 107 63.8 107C39.8 107 20.3 87.5 20.3 63.5C20.3 48.5 27.9 35.3 39.5 27.5L42 28Z" fill="#0284C7"/>
+                <path d="M53 10H70L60 47H76L44 96L53 58H38L53 10Z" fill="url(#boltGradNav)"/>
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-extrabold text-lg tracking-tight text-white">JESA <span class="text-[#F37021]">SOLUTIONS</span></span>
+                <span id="storage-status-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/30">
+                  LocalStorage Activo
+                </span>
+              </div>
+              <p class="text-xs text-slate-300">La mejor solución técnica • WhatsApp: 6035-4652</p>
+            </div>
+          </div>
+
+          <button id="mobile-menu-btn" type="button" class="lg:hidden p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- Pestañas de Navegación -->
+        <nav id="main-nav" class="hidden lg:flex flex-wrap items-center gap-1.5">
+          <button onclick="switchTab('docs')" type="button" data-tab="docs" class="nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all bg-[#0284C7] text-white shadow-sm">
+            <i data-lucide="file-text" class="w-4 h-4"></i>
+            <span>Cotizaciones y Facturas</span>
+          </button>
+          <button onclick="switchTab('inventory')" type="button" data-tab="inventory" class="nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all text-slate-200 hover:bg-white/10">
+            <i data-lucide="qr-code" class="w-4 h-4"></i>
+            <span>Clientes y Equipos QR</span>
+          </button>
+          <button onclick="switchTab('public-qr')" type="button" data-tab="public-qr" class="nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all text-slate-200 hover:bg-white/10">
+            <i data-lucide="smartphone" class="w-4 h-4"></i>
+            <span>Vista Pública QR</span>
+          </button>
+          <button onclick="switchTab('catalog')" type="button" data-tab="catalog" class="nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all text-slate-200 hover:bg-white/10">
+            <i data-lucide="tags" class="w-4 h-4"></i>
+            <span>Catálogo de Servicios</span>
+          </button>
+          <button onclick="confirmResetDemo()" type="button" title="Restaurar datos de ejemplo" class="ml-1 flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-amber-200 border border-white/15 transition-all">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span>Restaurar Demo</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 1: COTIZACIONES Y FACTURAS                                    -->
+    <!-- ===================================================================== -->
+    <section id="tab-docs" class="tab-content space-y-6">
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+        <!-- Panel Izquierdo: Constructor -->
+        <div class="xl:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-5 no-print">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+            <div>
+              <h2 class="text-lg font-bold text-[#0F172A]">Cotizaciones y Facturas</h2>
+              <p class="text-xs text-slate-500">Correlativo automático, catálogo seleccionable e ITBMS (7%)</p>
+            </div>
+            <span id="doc-badge-type" class="px-3 py-1 rounded-full text-xs font-bold bg-orange-100 text-[#F37021]">COTIZACIÓN</span>
+          </div>
+
+          <!-- Tipo, Número y Fecha -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tipo Documento</label>
+              <select id="doc-type" onchange="handleDocTypeChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-[#0F172A] focus:ring-2 focus:ring-[#F37021] focus:border-[#F37021] outline-none">
+                <option value="COTIZACIÓN">COTIZACIÓN</option>
+                <option value="FACTURA">FACTURA</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Número N°</label>
+              <input type="text" id="doc-number" oninput="renderDocPreview()" value="COT-001" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold text-slate-800 focus:ring-2 focus:ring-[#F37021] outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha Emisión</label>
+              <input type="date" id="doc-date" onchange="renderDocPreview()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-800 focus:ring-2 focus:ring-[#F37021] outline-none" />
+            </div>
+          </div>
+
+          <!-- Selector de Cliente + Opción '+ Cliente Rápido' / Ingreso Directo -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
               <label class="block text-xs font-semibold text-slate-600">Cliente / Empresa</label>
               <button type="button" onclick="openClientModal()" class="text-xs font-semibold text-[#F37021] hover:underline flex items-center gap-1">
                 <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> + Cliente Rápido
@@ -10,18 +222,344 @@
             <select id="doc-client-select" onchange="handleDocClientChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-800 focus:ring-2 focus:ring-[#F37021] outline-none">
               <!-- Se llena dinámicamente -->
             </select>
-            <div id="doc-direct-client-box" class="hidden mt-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+
+            <!-- Caja de ingreso directo al seleccionar "Ingreso directo (sin guardar)" -->
+            <div id="doc-direct-client-box" class="hidden p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <p class="text-[11px] font-bold text-[#0F172A]">Ingreso directo para este documento:</p>
               <input type="text" id="doc-direct-name" oninput="renderDocPreview()" placeholder="Nombre o Empresa del cliente *" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 outline-none focus:border-[#F37021]" />
-              <div class="grid grid-cols-2 gap-2">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <input type="text" id="doc-direct-ruc" oninput="renderDocPreview()" placeholder="RUC / Cédula" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-[#F37021]" />
                 <input type="text" id="doc-direct-phone" oninput="renderDocPreview()" placeholder="Teléfono / WhatsApp" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-[#F37021]" />
               </div>
-              <input type="text" id="doc-direct-address" oninput="renderDocPreview()" placeholder="Dirección / PH" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-[#F37021]" />
+              <input type="text" id="doc-direct-address" oninput="renderDocPreview()" placeholder="Dirección / PH / Sector" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-[#F37021]" />
             </div>
           </div>
 
           <!-- Selector Rápido del Catálogo de Servicios -->
-<!-- ... existing code ... -->
+          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/80 space-y-3">
+            <label class="block text-xs font-bold text-[#0F172A] flex items-center gap-1.5">
+              <i data-lucide="zap" class="w-4 h-4 text-[#F37021]"></i> Selector Rápido del Catálogo
+            </label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <select id="doc-catalog-select" class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 focus:ring-2 focus:ring-[#F37021] outline-none">
+                <!-- Se llena dinámicamente -->
+              </select>
+              <button type="button" onclick="addCatalogItemToDoc()" class="px-4 py-2.5 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-sm font-semibold flex items-center justify-center gap-1.5 transition-all shrink-0">
+                <i data-lucide="plus" class="w-4 h-4"></i> Agregar
+              </button>
+            </div>
+            <button type="button" onclick="addCustomItemToDoc()" class="w-full py-2 rounded-xl border border-dashed border-slate-300 hover:border-[#F37021] text-xs font-semibold text-slate-600 hover:text-[#F37021] transition-all flex items-center justify-center gap-1">
+              <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> + Añadir línea / ítem personalizado
+            </button>
+          </div>
+
+          <!-- Lista de Ítems -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-700">Detalle de Servicios / Ítems</span>
+              <span id="doc-items-count" class="text-xs text-slate-500">0 ítems</span>
+            </div>
+            <div id="doc-items-editor" class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+              <!-- Filas editables dinámicas -->
+            </div>
+          </div>
+
+          <!-- ITBMS y Botones de Acción -->
+          <div class="pt-3 border-t border-slate-100 space-y-4">
+            <label class="flex items-center gap-2.5 cursor-pointer select-none">
+              <input type="checkbox" id="doc-apply-itbms" checked onchange="renderDocPreview()" class="w-4 h-4 rounded text-[#F37021] focus:ring-[#F37021]" />
+              <span class="text-sm font-medium text-slate-700">Aplicar ITBMS (7%) automáticamente</span>
+            </label>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button type="button" onclick="saveDocumentToHistory()" class="py-3 px-4 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-all">
+                <i data-lucide="save" class="w-4 h-4"></i> Guardar Documento
+              </button>
+              <button type="button" onclick="printDocumentPDF()" class="py-3 px-4 rounded-xl bg-[#F37021] hover:bg-[#D95D14] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-all">
+                <i data-lucide="printer" class="w-4 h-4"></i> Imprimir / Descargar PDF
+              </button>
+            </div>
+          </div>
+
+          <!-- Documentos Guardados -->
+          <div class="pt-4 border-t border-slate-100">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">Documentos Guardados</h3>
+            <div id="saved-docs-list" class="space-y-2 max-h-44 overflow-y-auto">
+              <!-- Historial dinámico -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel Derecho: Vista Previa Imprimible Tamaño Carta -->
+        <div class="xl:col-span-7">
+          <div class="flex items-center justify-between mb-3 no-print">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+              <i data-lucide="eye" class="w-4 h-4 text-[#0284C7]"></i> Vista Previa Oficial (Formato Carta)
+            </span>
+            <span class="text-xs text-slate-400">Listo para imprimir o guardar como PDF</span>
+          </div>
+
+          <!-- HOJA CARTA IMPRIMIBLE -->
+          <div id="print-area" class="bg-white rounded-2xl shadow-md border border-slate-200 p-6 sm:p-10 text-slate-800">
+            <!-- Encabezado -->
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 pb-6 border-b-2 border-[#0F172A]">
+              <div class="flex items-center gap-3.5">
+                <svg width="64" height="64" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" class="shrink-0">
+                  <defs>
+                    <linearGradient id="boltGradDoc" x1="55" y1="12" x2="55" y2="95" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#FFA726"/>
+                      <stop offset="55%" stop-color="#F37021"/>
+                      <stop offset="100%" stop-color="#E65100"/>
+                    </linearGradient>
+                    <linearGradient id="ringGradDoc" x1="20" y1="25" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#0284C7"/>
+                      <stop offset="100%" stop-color="#0F172A"/>
+                    </linearGradient>
+                  </defs>
+                  <path d="M44 26.5C27.5 33.2 16 49.4 16 68.2C16 93 36.1 113 60.8 113C76.2 113 89.8 105.2 97.8 93.3C89.5 101.8 77.9 107 65 107C41.2 107 22 87.8 22 64C22 48.2 30.5 34.4 43.2 27L44 26.5Z" fill="url(#ringGradDoc)"/>
+                  <path d="M76 26.5C92.5 33.2 104 49.4 104 68.2C104 91.5 86.2 110.7 63.4 112.8C82.4 109.2 96.8 92.5 96.8 72.4C96.8 53.3 83.8 37.3 66.2 32.7L76 26.5Z" fill="url(#ringGradDoc)"/>
+                  <path d="M42 28C27 35 17 50 17 67.5C17 91.5 36.5 111 60.5 111C71.5 111 81.5 106.9 89.2 100.1C81.8 104.5 73.1 107 63.8 107C39.8 107 20.3 87.5 20.3 63.5C20.3 48.5 27.9 35.3 39.5 27.5L42 28Z" fill="#0284C7"/>
+                  <path d="M53 10H70L60 47H76L44 96L53 58H38L53 10Z" fill="url(#boltGradDoc)"/>
+                </svg>
+                <div>
+                  <div class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-none">
+                    <span class="text-[#0F172A]">Jesa</span> <span class="text-[#F37021]">Solutions</span>
+                  </div>
+                  <div class="text-xs sm:text-sm font-semibold text-[#0284C7] mt-1">La mejor solución técnica</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">Climatización • Electricidad • CCTV • Redes • TI</div>
+                </div>
+              </div>
+
+              <div class="sm:text-right bg-slate-50 sm:bg-transparent p-3 sm:p-0 rounded-xl w-full sm:w-auto">
+                <div class="text-lg sm:text-xl font-extrabold text-[#0F172A] tracking-tight">
+                  <span id="prev-doc-type">COTIZACIÓN</span> N°: <span id="prev-doc-number" class="text-[#F37021]">COT-001</span>
+                </div>
+                <div class="text-sm font-medium text-slate-600 mt-1">
+                  Fecha: <span id="prev-doc-date" class="font-semibold text-slate-900">03/12/2026</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Emisor y Cliente -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 py-6 border-b border-slate-200 text-sm">
+              <div class="space-y-1">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Emisor</p>
+                <p class="font-bold text-[#0F172A] text-base">Jesús Sánchez</p>
+                <p class="text-slate-600"><span class="font-semibold">Teléfono / WhatsApp:</span> 6035-4652</p>
+                <p class="text-slate-600"><span class="font-semibold">Métodos de Pago:</span> Yappy / Transferencia ACH</p>
+                <p class="text-slate-500 text-xs">Panamá, República de Panamá</p>
+              </div>
+
+              <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/80 space-y-1">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-[#0284C7]">
+                  <span id="prev-client-label">Cotizar a:</span>
+                </p>
+                <p id="prev-client-name" class="font-bold text-slate-900 text-base">Inversiones Costa del Este S.A.</p>
+                <p id="prev-client-ruc" class="text-xs text-slate-600">RUC / Cédula: 155689421-2-2021 DV 45</p>
+                <p id="prev-client-address" class="text-xs text-slate-600">PH Financial Park, Piso 14, Costa del Este</p>
+                <p id="prev-client-phone" class="text-xs text-slate-500">Tel / WhatsApp: 6210-8890</p>
+              </div>
+            </div>
+
+            <!-- Tabla de Servicios y Materiales -->
+            <div class="py-6">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-[#0F172A] text-white text-xs uppercase tracking-wider">
+                    <th class="py-3 px-4 rounded-tl-lg font-semibold">Descripción de Servicios y Materiales</th>
+                    <th class="py-3 px-3 text-center font-semibold w-20">Cant.</th>
+                    <th class="py-3 px-3 text-right font-semibold w-28">P. Unit.</th>
+                    <th class="py-3 px-4 text-right rounded-tr-lg font-semibold w-28">Total</th>
+                  </tr>
+                </thead>
+                <tbody id="prev-items-tbody" class="divide-y divide-slate-200 text-sm border-x border-b border-slate-200">
+                  <!-- Filas dinámicas -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Validez y Liquidación -->
+            <div class="flex flex-col sm:flex-row justify-between items-start gap-6 pt-2">
+              <div class="flex-1 w-full">
+                <div id="prev-validity-box" class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-slate-700">
+                  <span class="font-bold text-[#0F172A]">Validez de la cotización:</span> Válida por 15 días calendario a partir de la fecha de emisión.
+                </div>
+                <div id="prev-invoice-note" class="hidden p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+                  <span class="font-bold text-[#0F172A]">Constancia de servicio:</span> Documento emitido por trabajos técnicos y suministros de Jesa Solutions.
+                </div>
+              </div>
+
+              <div class="w-full sm:w-64 space-y-2 text-sm">
+                <div class="flex justify-between text-slate-600 px-2">
+                  <span>Subtotal:</span>
+                  <span id="prev-subtotal" class="font-semibold text-slate-900">$0.00</span>
+                </div>
+                <div class="flex justify-between text-slate-600 px-2">
+                  <span>ITBMS (7%):</span>
+                  <span id="prev-itbms" class="font-semibold text-slate-900">$0.00</span>
+                </div>
+                <div class="flex justify-between items-center bg-[#0F172A] text-white px-4 py-3 rounded-xl font-bold text-base shadow-sm">
+                  <span>TOTAL A PAGAR:</span>
+                  <span id="prev-total" class="text-[#FFA726]">$0.00</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pie de Página -->
+            <div class="mt-10 pt-5 border-t border-slate-200 text-center space-y-1">
+              <p class="text-xs font-semibold text-[#0F172A]">
+                Pagos vía Yappy al <span class="text-[#F37021]">6035-4652</span> (Jesús Sánchez) o Transferencia ACH.
+              </p>
+              <p class="text-xs text-slate-500">¡Gracias por confiar en Jesa Solutions — La mejor solución técnica!</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 2: CLIENTES Y EQUIPOS QR                                      -->
+    <!-- ===================================================================== -->
+    <section id="tab-inventory" class="tab-content hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-[#0F172A]">Clientes y Equipos QR</h1>
+          <p class="text-sm text-slate-500 mt-0.5">Registra clientes y aires acondicionados, genera códigos QR reales e imprime etiquetas.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="openClientModal()" type="button" class="px-4 py-2.5 rounded-xl border border-slate-300 hover:border-[#0F172A] bg-white text-[#0F172A] font-semibold text-sm flex items-center gap-2 transition-all">
+            <i data-lucide="user-plus" class="w-4 h-4"></i> + Nuevo Cliente
+          </button>
+          <button onclick="openEquipmentModal()" type="button" class="px-4 py-2.5 rounded-xl bg-[#F37021] hover:bg-[#D95D14] text-white font-semibold text-sm flex items-center gap-2 shadow-sm transition-all">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i> + Nuevo Equipo QR
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de Búsqueda -->
+      <div class="relative">
+        <i data-lucide="search" class="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2"></i>
+        <input type="text" id="inventory-search" oninput="renderEquipmentGrid()" placeholder="Buscar por cliente, ID de equipo (AC-00101), marca, BTU o PH..." class="w-full bg-white rounded-2xl border border-slate-200/90 shadow-sm pl-12 pr-4 py-3.5 text-sm text-slate-800 placeholder-slate-400 focus:ring-2 focus:ring-[#0284C7] focus:border-[#0284C7] outline-none" />
+      </div>
+
+      <!-- Tarjetas de Equipos -->
+      <div id="equipment-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Generado dinámicamente -->
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 3: VISTA PÚBLICA QR                                           -->
+    <!-- ===================================================================== -->
+    <section id="tab-public-qr" class="tab-content hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-sky-100 text-[#0284C7] flex items-center justify-center shrink-0">
+            <i data-lucide="scan-line" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold text-[#0F172A]">Vista Pública QR — Hoja de Vida del Equipo</h2>
+            <p class="text-xs text-slate-500">Consulta la ficha técnica, historial de servicios y registra nuevas visitas.</p>
+          </div>
+        </div>
+        <div class="w-full sm:w-80">
+          <select id="public-qr-selector" onchange="selectPublicEquipment(this.value)" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-[#0F172A] focus:ring-2 focus:ring-[#0284C7] outline-none">
+            <!-- Opciones dinámicas -->
+          </select>
+        </div>
+      </div>
+
+      <div id="public-qr-card" class="max-w-2xl mx-auto bg-white rounded-3xl shadow-md border border-slate-200 overflow-hidden">
+        <!-- Renderizado dinámico -->
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 4: CATÁLOGO DE SERVICIOS                                      -->
+    <!-- ===================================================================== -->
+    <section id="tab-catalog" class="tab-content hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-[#0F172A]">Catálogo de Servicios</h1>
+          <p class="text-sm text-slate-500 mt-0.5">10 servicios base de Refrigeración, Electricidad y TI (desde $30.00 hasta $150.00), editables en todo momento.</p>
+        </div>
+        <button onclick="openCatalogModal()" type="button" class="px-4 py-2.5 rounded-xl bg-[#F37021] hover:bg-[#D95D14] text-white font-semibold text-sm flex items-center gap-2 shadow-sm transition-all shrink-0">
+          <i data-lucide="plus" class="w-4 h-4"></i> + Nuevo Servicio
+        </button>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-[#0F172A] text-white text-xs uppercase tracking-wider">
+                <th class="py-3.5 px-4 font-semibold">Código</th>
+                <th class="py-3.5 px-4 font-semibold">Categoría</th>
+                <th class="py-3.5 px-4 font-semibold">Descripción del Servicio</th>
+                <th class="py-3.5 px-4 text-right font-semibold">Precio Base</th>
+                <th class="py-3.5 px-4 text-center font-semibold">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="catalog-table-body" class="divide-y divide-slate-200 text-sm">
+              <!-- Filas dinámicas -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- MODALES                                                                 -->
+  <!-- ======================================================================= -->
+
+  <!-- Modal Nuevo Cliente -->
+  <div id="modal-client" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-bold text-[#0F172A]">Registrar Cliente</h3>
+        <button onclick="closeModal('modal-client')" type="button" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleSaveClient(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre / Empresa *</label>
+          <input type="text" id="cli-name" required placeholder="Ej. PH Torres del Mar / Juan Pérez" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">RUC / Cédula</label>
+            <input type="text" id="cli-ruc" placeholder="Ej. 8-800-1234" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Teléfono / WhatsApp *</label>
+            <input type="text" id="cli-phone" required placeholder="Ej. 6500-1234" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Correo Electrónico</label>
+          <input type="email" id="cli-email" placeholder="cliente@correo.com" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Dirección / PH / Ubicación *</label>
+          <input type="text" id="cli-address" required placeholder="Ej. PH Costa del Este, Apto 12B" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]" />
+        </div>
+        <div class="pt-3 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-client')" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-600">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-sm font-semibold">Guardar Cliente</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Nuevo Equipo QR -->
+  <div id="modal-equipment" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-bold text-[#0F172A]">Registrar Equipo y Generar QR</h3>
+        <button onclick="closeModal('modal-equipment')" type="button" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
       <form onsubmit="handleSaveEquipment(event)" class="space-y-3">
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -35,11 +573,17 @@
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Marca y Modelo *</label>
-            <input type="text" id="eq-brand" required placeholder="Ej. Panasonic Split Inverter" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Marca *</label>
+            <input type="text" id="eq-brand" required placeholder="Ej. Panasonic" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Capacidad (BTU) *</label>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Modelo / Tipo *</label>
+            <input type="text" id="eq-model" required placeholder="Ej. Split Inverter CS-YZ18WKX" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Capacidad BTU *</label>
             <select id="eq-btu" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]">
               <option value="9,000 BTU">9,000 BTU</option>
               <option value="12,000 BTU">12,000 BTU</option>
@@ -49,32 +593,194 @@
               <option value="60,000 BTU (5 Ton)">60,000 BTU (5 Ton)</option>
             </select>
           </div>
-        </div>
-        <div class="grid grid-cols-3 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Tipo de Gas</label>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tipo de Gas *</label>
             <select id="eq-gas" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]">
               <option value="Gas R410A">Gas R410A</option>
               <option value="Gas R32">Gas R32</option>
               <option value="Gas R22">Gas R22</option>
             </select>
           </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha Instalación *</label>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha de Instalación *</label>
             <input type="date" id="eq-install-date" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Próx. Mantenimiento *</label>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Próximo Mantenimiento *</label>
             <input type="date" id="eq-next-maint" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]" />
           </div>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Ubicación Exacta / PH / Área *</label>
-          <input type="text" id="eq-location" required placeholder="Ej. Sala de Reuniones Principal (PH Financial Park, Piso 14)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]" />
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Ubicación / PH *</label>
+          <input type="text" id="eq-location" required placeholder="Ej. Sala Principal (PH Financial Park, Piso 14)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]" />
         </div>
         <div class="pt-3 flex justify-end gap-2">
-<!-- ... existing code ... -->
-    // --- DATOS DEMO PRECARGADOS OFICIALES DE JESA SOLUTIONS ---
+          <button type="button" onclick="closeModal('modal-equipment')" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-600">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-[#F37021] hover:bg-[#D95D14] text-white text-sm font-semibold">Guardar Equipo y QR</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Etiqueta QR Imprimible -->
+  <div id="modal-qr-label" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 no-print">
+        <h3 class="text-base font-bold text-[#0F172A]">Etiqueta QR del Equipo</h3>
+        <button onclick="closeModal('modal-qr-label')" type="button" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div id="qr-label-print-area" class="border-2 border-[#0F172A] rounded-2xl p-5 text-center bg-white space-y-3">
+        <div class="flex items-center justify-center gap-2 border-b border-slate-200 pb-2.5">
+          <svg width="26" height="26" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M42 28C27 35 17 50 17 67.5C17 91.5 36.5 111 60.5 111C71.5 111 81.5 106.9 89.2 100.1C81.8 104.5 73.1 107 63.8 107C39.8 107 20.3 87.5 20.3 63.5C20.3 48.5 27.9 35.3 39.5 27.5L42 28Z" fill="#0284C7"/>
+            <path d="M53 10H70L60 47H76L44 96L53 58H38L53 10Z" fill="#F37021"/>
+          </svg>
+          <div class="text-left">
+            <div class="font-extrabold text-sm leading-none text-[#0F172A]">JESA <span class="text-[#F37021]">SOLUTIONS</span></div>
+            <div class="text-[10px] text-slate-500">La mejor solución técnica • 6035-4652</div>
+          </div>
+        </div>
+
+        <div class="flex justify-center py-1">
+          <div id="modal-qr-canvas" class="p-2 bg-white border border-slate-200 rounded-xl"></div>
+        </div>
+
+        <div>
+          <div id="label-eq-id" class="text-lg font-extrabold text-[#0F172A] tracking-wide">AC-00101</div>
+          <div id="label-eq-model" class="text-xs font-semibold text-slate-700">Panasonic • 24,000 BTU</div>
+          <div id="label-eq-client" class="text-[11px] text-slate-500 mt-0.5">Inversiones Costa del Este S.A.</div>
+        </div>
+
+        <div class="bg-[#0F172A] text-white text-[10px] font-semibold py-1.5 px-3 rounded-lg">
+          Escanea para ver hoja de vida o pedir servicio
+        </div>
+      </div>
+
+      <div class="flex gap-2 no-print">
+        <button onclick="closeModal('modal-qr-label')" type="button" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-600">Cerrar</button>
+        <button onclick="printQRLabel()" type="button" class="flex-1 py-2.5 rounded-xl bg-[#F37021] hover:bg-[#D95D14] text-white text-sm font-semibold flex items-center justify-center gap-1.5">
+          <i data-lucide="printer" class="w-4 h-4"></i> Imprimir Etiqueta QR
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Agregar Mantenimiento / Visita al Historial -->
+  <div id="modal-service-log" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-bold text-[#0F172A]">Agregar Mantenimiento / Visita</h3>
+        <button onclick="closeModal('modal-service-log')" type="button" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleSaveServiceLog(event)" class="space-y-3">
+        <input type="hidden" id="log-eq-id" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha Visita *</label>
+            <input type="date" id="log-date" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tipo de Servicio *</label>
+            <select id="log-type" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]">
+              <option value="Mantenimiento Preventivo">Mantenimiento Preventivo</option>
+              <option value="Reparación Correctiva">Reparación Correctiva</option>
+              <option value="Carga de Gas Refrigerante">Carga de Gas Refrigerante</option>
+              <option value="Instalación / Revisión">Instalación / Revisión</option>
+              <option value="Diagnóstico Técnico">Diagnóstico Técnico</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Detalle del Trabajo Realizado *</label>
+          <textarea id="log-work" rows="3" required placeholder="Ej. Lavado de serpentines, limpieza de bandeja y drenaje, verificación de presiones y consumo eléctrico." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]"></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Materiales / Repuestos</label>
+            <input type="text" id="log-parts" placeholder="Ej. Limpiador coil, gas R410A" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Técnico</label>
+            <input type="text" id="log-tech" value="Jesús Sánchez" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Próximo Mantenimiento</label>
+          <input type="date" id="log-next-maint" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]" />
+        </div>
+        <div class="pt-3 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-service-log')" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-600">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-sm font-semibold">Guardar Visita</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Servicio de Catálogo -->
+  <div id="modal-catalog" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="modal-catalog-title" class="text-lg font-bold text-[#0F172A]">Servicio del Catálogo</h3>
+        <button onclick="closeModal('modal-catalog')" type="button" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleSaveCatalogService(event)" class="space-y-3">
+        <input type="hidden" id="cat-edit-id" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Código *</label>
+            <input type="text" id="cat-code" required placeholder="Ej. REF-006" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold outline-none focus:ring-2 focus:ring-[#F37021]" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Categoría *</label>
+            <select id="cat-category" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]">
+              <option value="Refrigeración">Refrigeración</option>
+              <option value="Electricidad">Electricidad</option>
+              <option value="TI">TI</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Descripción del Servicio *</label>
+          <input type="text" id="cat-desc" required placeholder="Ej. Mantenimiento preventivo Split 18,000 BTU" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Precio Base ($ USD) *</label>
+          <input type="number" step="0.01" min="0" id="cat-price" required placeholder="45.00" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold outline-none focus:ring-2 focus:ring-[#F37021]" />
+        </div>
+        <div class="pt-3 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-catalog')" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-600">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-[#F37021] hover:bg-[#D95D14] text-white text-sm font-semibold">Guardar Servicio</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Confirmar Restaurar Demo -->
+  <div id="modal-confirm-demo" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center gap-3 text-amber-600">
+        <div class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <h3 class="text-base font-bold text-[#0F172A]">¿Restaurar Datos Demo?</h3>
+      </div>
+      <p class="text-sm text-slate-600">Se restablecerán los clientes, equipos QR, historial técnico y los 10 servicios base de <strong>Jesa Solutions</strong> en <code>localStorage</code>.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('modal-confirm-demo')" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-600">Cancelar</button>
+        <button onclick="executeResetDemo()" type="button" class="px-4 py-2 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-sm font-semibold">Restaurar Demo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- LÓGICA DE APLICACIÓN Y PERSISTENCIA EN LOCALSTORAGE                    -->
+  <!-- ======================================================================= -->
+  <script>
+    const STORAGE_KEY = 'jesa_solutions_system_v1';
+
     const DEFAULT_DEMO_DATA = {
       clients: [
         {
@@ -107,34 +813,34 @@
           id: 'AC-00101',
           clientId: 'CLI-001',
           brand: 'Panasonic',
-          modelType: 'Split Inverter',
+          model: 'Split Inverter CS-YZ24WKX',
           btu: '24,000 BTU',
           gas: 'Gas R410A',
-          location: 'Sala de Reuniones Principal (PH Financial Park, Piso 14, Costa del Este)',
           installDate: '2025-07-15',
-          nextMaintenance: '2027-01-15'
+          nextMaintenance: '2027-01-15',
+          location: 'Sala de Reuniones Principal (PH Financial Park, Piso 14, Costa del Este)'
         },
         {
           id: 'AC-00102',
           clientId: 'CLI-002',
           brand: 'LG Dual Inverter',
-          modelType: 'Split Inverter',
+          model: 'Artcool Split 18K',
           btu: '18,000 BTU',
           gas: 'Gas R32',
-          location: 'Recámara Principal (PH Camino de Cruces, Casa 18, El Dorado)',
           installDate: '2025-06-20',
-          nextMaintenance: '2026-12-20'
+          nextMaintenance: '2026-12-20',
+          location: 'Recámara Principal (PH Camino de Cruces, Casa 18, El Dorado)'
         },
         {
           id: 'AC-00103',
           clientId: 'CLI-003',
           brand: 'Samsung WindFree',
-          modelType: 'Split Inverter',
+          model: 'Split Inverter AR24',
           btu: '24,000 BTU',
           gas: 'Gas R410A',
-          location: 'Área de Recepción y Consultorio 1 (PH Regency Park, Local 4B)',
           installDate: '2025-08-10',
-          nextMaintenance: '2027-02-10'
+          nextMaintenance: '2027-02-10',
+          location: 'Área de Recepción y Consultorio 1 (PH Regency Park, Local 4B)'
         }
       ],
       serviceLogs: [
@@ -184,120 +890,136 @@
         { id: 'CAT-06', code: 'ELE-001', category: 'Electricidad', description: 'Instalación o reemplazo de tomacorriente 110V / 220V', price: 40.00 },
         { id: 'CAT-07', code: 'ELE-002', category: 'Electricidad', description: 'Balanceo de cargas y mantenimiento de tablero eléctrico', price: 85.00 },
         { id: 'CAT-08', code: 'ELE-003', category: 'Electricidad', description: 'Instalación de luminaria LED o abanico de techo', price: 35.00 },
-        { id: 'CAT-09', code: 'TI-001', category: 'Redes y TI', description: 'Mantenimiento preventivo y optimización de PC / Laptop', price: 35.00 },
-        { id: 'CAT-10', code: 'TI-002', category: 'Redes y TI', description: 'Configuración de red Wi-Fi, router o punto de acceso', price: 50.00 }
+        { id: 'CAT-09', code: 'TI-001', category: 'TI', description: 'Mantenimiento preventivo y optimización de PC / Laptop', price: 35.00 },
+        { id: 'CAT-10', code: 'TI-002', category: 'TI', description: 'Configuración de red Wi-Fi, router o punto de acceso', price: 50.00 }
       ],
       savedDocuments: []
     };
 
-    const LOCAL_STORAGE_KEY = 'jesa_solutions_system_v1';
-
-    function loadLocalState() {
+    function loadState() {
       try {
-        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.clients) && Array.isArray(parsed.equipments)) {
-            return parsed;
+          if (parsed && Array.isArray(parsed.clients) && Array.isArray(parsed.equipments) && Array.isArray(parsed.catalog)) {
+            return {
+              clients: parsed.clients,
+              equipments: parsed.equipments,
+              serviceLogs: Array.isArray(parsed.serviceLogs) ? parsed.serviceLogs : [],
+              catalog: parsed.catalog,
+              savedDocuments: Array.isArray(parsed.savedDocuments) ? parsed.savedDocuments : []
+            };
           }
         }
       } catch (err) {
-        console.warn('No se pudo leer localStorage:', err);
+        console.warn('Error leyendo localStorage:', err);
       }
       return JSON.parse(JSON.stringify(DEFAULT_DEMO_DATA));
     }
 
-    // Estado Global en Memoria (inicializado desde localStorage o demo)
-    let appState = loadLocalState();
+    let appState = loadState();
     let currentDocItems = [
       { id: 'ITEM-1', description: 'Mantenimiento preventivo Split 9,000 - 18,000 BTU', qty: 1, price: 45.00 }
     ];
     let selectedPublicEqId = (appState.equipments[0] && appState.equipments[0].id) || 'AC-00101';
 
-    // Variables Firebase
-    let db = null;
-    let auth = null;
-    let currentUser = null;
-    let stateDocRef = null;
-
-    // Inicialización de persistencia en localStorage + nube opcional
-    async function initCloudStorage() {
-      const badge = document.getElementById('cloud-status-badge');
+    function saveState() {
       try {
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appState));
-        badge.textContent = 'Guardado Local';
-        badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/30';
-
-        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-          return;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        const badge = document.getElementById('storage-status-badge');
+        if (badge) {
+          badge.textContent = 'Guardado en LocalStorage';
         }
-        const firebaseConfig = JSON.parse(__firebase_config);
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'jesa-solutions-app';
-        const app = initializeApp(firebaseConfig);
-        auth = getAuth(app);
-        db = getFirestore(app);
-
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
-
-        currentUser = auth.currentUser;
-        if (!currentUser) return;
-
-        stateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'jesa_system', 'main_state');
-
-        const snap = await getDoc(stateDocRef);
-        if (snap.exists() && snap.data().payload) {
-          appState = JSON.parse(snap.data().payload);
-          localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appState));
-          refreshAllUI();
-        } else {
-          await persistStateToCloud();
-        }
-
-        onSnapshot(
-          stateDocRef,
-          (docSnap) => {
-            if (docSnap.exists() && docSnap.data().payload) {
-              const incoming = JSON.parse(docSnap.data().payload);
-              appState = incoming;
-              localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appState));
-              refreshAllUI();
-            }
-            badge.textContent = 'Nube + Local';
-            badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-          },
-          (error) => {
-            console.error('Error en sincronización:', error);
-          }
-        );
       } catch (err) {
-        console.warn('Usando almacenamiento local:', err);
+        console.error('Error guardando en localStorage:', err);
       }
     }
 
-    async function persistStateToCloud() {
-      try {
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appState));
-      } catch (err) {
-        console.warn('Error guardando en localStorage:', err);
-      }
-      if (!db || !currentUser || !stateDocRef) return;
-      try {
-        await setDoc(stateDocRef, {
-          payload: JSON.stringify(appState),
-          updatedAt: new Date().toISOString()
-        });
-      } catch (err) {
-        console.error('Error guardando en nube:', err);
-      }
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'bg-[#0F172A] text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-lg border-l-4 border-[#F37021] flex items-center gap-2.5 transition-all duration-300';
+      toast.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-[#FFA726] shrink-0"></i><span>${message}</span>`;
+      container.appendChild(toast);
+      lucide.createIcons();
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
     }
 
-    // --- UTILIDADES UI ---
-<!-- ... existing code ... -->
-    window.handleDocClientChange = function() {
+    function formatCurrency(num) {
+      return '$' + Number(num || 0).toFixed(2);
+    }
+
+    function formatDisplayDate(isoDate) {
+      if (!isoDate) return '';
+      const parts = isoDate.split('-');
+      if (parts.length !== 3) return isoDate;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function getQRTargetUrl(eqId) {
+      const base = `${window.location.origin}${window.location.pathname}`;
+      return `${base}?equipo=${encodeURIComponent(eqId)}`;
+    }
+
+    // --- NAVEGACIÓN ENTRE PESTAÑAS ---
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-content').forEach(sec => sec.classList.add('hidden'));
+      const target = document.getElementById(`tab-${tabName}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.className = 'nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all bg-[#0284C7] text-white shadow-sm';
+        } else {
+          btn.className = 'nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all text-slate-200 hover:bg-white/10';
+        }
+      });
+
+      const nav = document.getElementById('main-nav');
+      if (window.innerWidth < 1024) {
+        nav.classList.add('hidden');
+        nav.classList.remove('flex', 'flex-col', 'items-stretch');
+      }
+
+      if (tabName === 'inventory') renderEquipmentGrid();
+      if (tabName === 'public-qr') renderPublicQRView();
+      if (tabName === 'catalog') renderCatalogTable();
+    }
+
+    document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+      const nav = document.getElementById('main-nav');
+      nav.classList.toggle('hidden');
+      nav.classList.toggle('flex');
+      nav.classList.toggle('flex-col');
+      nav.classList.toggle('items-stretch');
+    });
+
+    // --- PESTAÑA 1: COTIZACIONES Y FACTURAS ---
+    function handleDocTypeChange() {
+      const type = document.getElementById('doc-type').value;
+      const numInput = document.getElementById('doc-number');
+      const badge = document.getElementById('doc-badge-type');
+
+      const countOfType = appState.savedDocuments.filter(d => d.type === type).length + 1;
+      const padded = String(countOfType).padStart(3, '0');
+
+      if (type === 'COTIZACIÓN') {
+        numInput.value = `COT-${padded}`;
+        badge.textContent = 'COTIZACIÓN';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-orange-100 text-[#F37021]';
+      } else {
+        numInput.value = `FAC-${padded}`;
+        badge.textContent = 'FACTURA';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-sky-100 text-[#0284C7]';
+      }
+      renderDocPreview();
+    }
+
+    function handleDocClientChange() {
       const val = document.getElementById('doc-client-select').value;
       const directBox = document.getElementById('doc-direct-client-box');
       if (val === '__DIRECT__') {
@@ -306,170 +1028,778 @@
         directBox.classList.add('hidden');
       }
       renderDocPreview();
-    };
+    }
 
-    window.renderDocPreview = function() {
+    function getActiveDocumentClient() {
+      const val = document.getElementById('doc-client-select').value;
+      if (val === '__DIRECT__') {
+        return {
+          id: '__DIRECT__',
+          name: document.getElementById('doc-direct-name').value.trim() || 'Cliente por Definir',
+          ruc: document.getElementById('doc-direct-ruc').value.trim(),
+          phone: document.getElementById('doc-direct-phone').value.trim(),
+          address: document.getElementById('doc-direct-address').value.trim()
+        };
+      }
+      return appState.clients.find(c => c.id === val) || appState.clients[0] || {
+        id: '',
+        name: 'Cliente General',
+        ruc: '',
+        phone: '',
+        address: ''
+      };
+    }
+
+    function addCatalogItemToDoc() {
+      const catId = document.getElementById('doc-catalog-select').value;
+      const service = appState.catalog.find(s => s.id === catId);
+      if (!service) return;
+
+      currentDocItems.push({
+        id: 'ITEM-' + Date.now() + '-' + Math.floor(Math.random() * 100),
+        description: service.description,
+        qty: 1,
+        price: Number(service.price)
+      });
+      renderDocItemsEditor();
+      renderDocPreview();
+      showToast(`Agregado: ${service.description}`);
+    }
+
+    function addCustomItemToDoc() {
+      currentDocItems.push({
+        id: 'ITEM-' + Date.now() + '-' + Math.floor(Math.random() * 100),
+        description: 'Servicio técnico / Material adicional',
+        qty: 1,
+        price: 50.00
+      });
+      renderDocItemsEditor();
+      renderDocPreview();
+    }
+
+    function updateDocItem(index, field, value) {
+      if (!currentDocItems[index]) return;
+      if (field === 'qty' || field === 'price') {
+        currentDocItems[index][field] = Math.max(0, parseFloat(value) || 0);
+      } else {
+        currentDocItems[index][field] = value;
+      }
+      renderDocPreview();
+    }
+
+    function removeDocItem(index) {
+      currentDocItems.splice(index, 1);
+      renderDocItemsEditor();
+      renderDocPreview();
+    }
+
+    function renderDocItemsEditor() {
+      const container = document.getElementById('doc-items-editor');
+      document.getElementById('doc-items-count').textContent = `${currentDocItems.length} ítem(s)`;
+
+      if (currentDocItems.length === 0) {
+        container.innerHTML = `<div class="text-center py-6 text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">Selecciona un servicio del catálogo para agregarlo al documento.</div>`;
+        return;
+      }
+
+      container.innerHTML = currentDocItems.map((item, idx) => `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="flex items-start gap-2">
+            <input type="text" value="${item.description.replace(/"/g, '&quot;')}" oninput="updateDocItem(${idx}, 'description', this.value)" class="flex-1 bg-white rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-800 outline-none focus:border-[#F37021]" placeholder="Descripción del servicio" />
+            <button type="button" onclick="removeDocItem(${idx})" class="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors" title="Eliminar">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[10px] font-semibold text-slate-500">Cantidad</label>
+              <input type="number" min="1" step="1" value="${item.qty}" oninput="updateDocItem(${idx}, 'qty', this.value)" class="w-full bg-white rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-800 outline-none" />
+            </div>
+            <div>
+              <label class="text-[10px] font-semibold text-slate-500">Precio Unitario ($)</label>
+              <input type="number" min="0" step="0.01" value="${item.price}" oninput="updateDocItem(${idx}, 'price', this.value)" class="w-full bg-white rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-800 outline-none" />
+            </div>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function renderDocPreview() {
       const type = document.getElementById('doc-type').value;
       const number = document.getElementById('doc-number').value || '001';
       const dateVal = document.getElementById('doc-date').value;
-      const clientId = document.getElementById('doc-client-select').value;
       const applyItbms = document.getElementById('doc-apply-itbms').checked;
 
       document.getElementById('prev-doc-type').textContent = type;
       document.getElementById('prev-doc-number').textContent = number;
       document.getElementById('prev-doc-date').textContent = formatDisplayDate(dateVal);
 
+      const client = getActiveDocumentClient();
       document.getElementById('prev-client-label').textContent = type === 'COTIZACIÓN' ? 'Cotizar a:' : 'Facturar a:';
-      if (clientId === '__DIRECT__') {
-        const dName = document.getElementById('doc-direct-name').value.trim() || 'Cliente por Definir';
-        const dRuc = document.getElementById('doc-direct-ruc').value.trim();
-        const dPhone = document.getElementById('doc-direct-phone').value.trim();
-        const dAddr = document.getElementById('doc-direct-address').value.trim();
-        document.getElementById('prev-client-name').textContent = dName;
-        document.getElementById('prev-client-ruc').textContent = dRuc ? `RUC / Cédula: ${dRuc}` : '';
-        document.getElementById('prev-client-address').textContent = dAddr;
-        document.getElementById('prev-client-phone').textContent = dPhone ? `Tel: ${dPhone}` : '';
+      document.getElementById('prev-client-name').textContent = client.name;
+      document.getElementById('prev-client-ruc').textContent = client.ruc ? `RUC / Cédula: ${client.ruc}` : '';
+      document.getElementById('prev-client-address').textContent = client.address || '';
+      document.getElementById('prev-client-phone').textContent = client.phone ? `Tel / WhatsApp: ${client.phone}` : '';
+
+      const validityBox = document.getElementById('prev-validity-box');
+      const invoiceNote = document.getElementById('prev-invoice-note');
+      if (type === 'COTIZACIÓN') {
+        validityBox.classList.remove('hidden');
+        invoiceNote.classList.add('hidden');
       } else {
-        const client = appState.clients.find(c => c.id === clientId) || appState.clients[0];
-        if (client) {
-          document.getElementById('prev-client-name').textContent = client.name;
-          document.getElementById('prev-client-ruc').textContent = client.ruc ? `RUC / Cédula: ${client.ruc}` : '';
-          document.getElementById('prev-client-address').textContent = client.address || '';
-          document.getElementById('prev-client-phone').textContent = client.phone ? `Tel: ${client.phone}` : '';
-        }
+        validityBox.classList.add('hidden');
+        invoiceNote.classList.remove('hidden');
       }
 
-      // Mostrar/ocultar validez de 15 días según sea cotización o factura
-<!-- ... existing code ... -->
-    window.saveDocumentToHistory = async function() {
+      const tbody = document.getElementById('prev-items-tbody');
+      let subtotal = 0;
+
+      if (currentDocItems.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400 text-xs">No hay ítems agregados al documento.</td></tr>`;
+      } else {
+        tbody.innerHTML = currentDocItems.map(item => {
+          const lineTotal = (Number(item.qty) || 0) * (Number(item.price) || 0);
+          subtotal += lineTotal;
+          return `
+            <tr>
+              <td class="py-3 px-4 text-slate-800 font-medium">${item.description}</td>
+              <td class="py-3 px-3 text-center text-slate-600">${item.qty}</td>
+              <td class="py-3 px-3 text-right text-slate-600">${formatCurrency(item.price)}</td>
+              <td class="py-3 px-4 text-right font-semibold text-slate-900">${formatCurrency(lineTotal)}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const itbms = applyItbms ? subtotal * 0.07 : 0;
+      const total = subtotal + itbms;
+
+      document.getElementById('prev-subtotal').textContent = formatCurrency(subtotal);
+      document.getElementById('prev-itbms').textContent = formatCurrency(itbms);
+      document.getElementById('prev-total').textContent = formatCurrency(total);
+    }
+
+    function saveDocumentToHistory() {
       const type = document.getElementById('doc-type').value;
-      const number = document.getElementById('doc-number').value;
+      const number = document.getElementById('doc-number').value.trim() || 'DOC-001';
       const date = document.getElementById('doc-date').value;
-      const clientId = document.getElementById('doc-client-select').value;
-      const client = appState.clients.find(c => c.id === clientId);
-      const directName = document.getElementById('doc-direct-name')?.value.trim();
-      const clientName = clientId === '__DIRECT__'
-        ? (directName || 'Cliente Directo')
-        : (client ? client.name : 'Cliente General');
+      const clientSelectVal = document.getElementById('doc-client-select').value;
+      const client = getActiveDocumentClient();
       const applyItbms = document.getElementById('doc-apply-itbms').checked;
 
-      const subtotal = currentDocItems.reduce((acc, it) => acc + (it.qty * it.price), 0);
+      const subtotal = currentDocItems.reduce((acc, it) => acc + (Number(it.qty || 0) * Number(it.price || 0)), 0);
       const total = applyItbms ? subtotal * 1.07 : subtotal;
 
-      const docRecord = {
+      const record = {
         id: 'DOC-' + Date.now(),
         type,
         number,
         date,
-        clientId,
-        clientName,
+        clientSelectVal,
+        clientSnapshot: { ...client },
+        clientName: client.name,
         items: JSON.parse(JSON.stringify(currentDocItems)),
         applyItbms,
         total
       };
 
-      appState.savedDocuments.unshift(docRecord);
-      await persistStateToCloud();
+      appState.savedDocuments.unshift(record);
+      saveState();
       renderSavedDocsList();
-      showToast(`${type} ${number} guardada en el historial`);
-    };
+      showToast(`${type} ${number} guardada`);
+    }
 
-    window.loadSavedDocument = function(docId) {
+    function loadSavedDocument(docId) {
       const found = appState.savedDocuments.find(d => d.id === docId);
       if (!found) return;
+
       document.getElementById('doc-type').value = found.type;
       document.getElementById('doc-number').value = found.number;
       document.getElementById('doc-date').value = found.date;
-      if (found.clientId === '__DIRECT__') {
-        document.getElementById('doc-client-select').value = '__DIRECT__';
+      document.getElementById('doc-apply-itbms').checked = found.applyItbms !== false;
+
+      const select = document.getElementById('doc-client-select');
+      if (found.clientSelectVal === '__DIRECT__' && found.clientSnapshot) {
+        select.value = '__DIRECT__';
         document.getElementById('doc-direct-client-box').classList.remove('hidden');
-        document.getElementById('doc-direct-name').value = found.clientName || '';
-      } else if (found.clientId) {
-        document.getElementById('doc-client-select').value = found.clientId;
+        document.getElementById('doc-direct-name').value = found.clientSnapshot.name || '';
+        document.getElementById('doc-direct-ruc').value = found.clientSnapshot.ruc || '';
+        document.getElementById('doc-direct-phone').value = found.clientSnapshot.phone || '';
+        document.getElementById('doc-direct-address').value = found.clientSnapshot.address || '';
+      } else if (found.clientSelectVal && appState.clients.some(c => c.id === found.clientSelectVal)) {
+        select.value = found.clientSelectVal;
         document.getElementById('doc-direct-client-box').classList.add('hidden');
       }
-      document.getElementById('doc-apply-itbms').checked = found.applyItbms !== false;
-      currentDocItems = JSON.parse(JSON.stringify(found.items));
+
+      currentDocItems = JSON.parse(JSON.stringify(found.items || []));
       renderDocItemsEditor();
       renderDocPreview();
-      showToast(`Cargado documento ${found.number}`);
-    };
+      showToast(`Cargado ${found.number}`);
+    }
 
     function renderSavedDocsList() {
-<!-- ... existing code ... -->
-          <!-- Ficha Técnica Rápida -->
-          <div class="p-6 space-y-6">
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
-                <span class="block text-[10px] font-bold uppercase text-slate-400">Refrigerante</span>
-                <span class="text-sm font-extrabold text-[#0A2540] mt-0.5 block">${eq.gas}</span>
+      const container = document.getElementById('saved-docs-list');
+      if (!appState.savedDocuments.length) {
+        container.innerHTML = `<p class="text-xs text-slate-400 italic">Aún no hay documentos guardados.</p>`;
+        return;
+      }
+      container.innerHTML = appState.savedDocuments.slice(0, 10).map(d => `
+        <div onclick="loadSavedDocument('${d.id}')" class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-sky-50 border border-slate-200/80 cursor-pointer transition-colors">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${d.type === 'COTIZACIÓN' ? 'bg-orange-100 text-[#F37021]' : 'bg-sky-100 text-[#0284C7]'}">${d.number}</span>
+              <span class="text-xs font-semibold text-slate-800 truncate max-w-[150px]">${d.clientName}</span>
+            </div>
+            <div class="text-[10px] text-slate-400 mt-0.5">${formatDisplayDate(d.date)}</div>
+          </div>
+          <span class="text-xs font-bold text-[#0F172A]">${formatCurrency(d.total)}</span>
+        </div>
+      `).join('');
+    }
+
+    function printDocumentPDF() {
+      document.body.classList.remove('printing-label');
+      window.print();
+    }
+
+    // --- PESTAÑA 2: CLIENTES Y EQUIPOS QR ---
+    function renderEquipmentGrid() {
+      const grid = document.getElementById('equipment-grid');
+      const query = (document.getElementById('inventory-search').value || '').toLowerCase().trim();
+
+      const filtered = appState.equipments.filter(eq => {
+        const client = appState.clients.find(c => c.id === eq.clientId);
+        const clientName = client ? client.name.toLowerCase() : '';
+        return (
+          eq.id.toLowerCase().includes(query) ||
+          eq.brand.toLowerCase().includes(query) ||
+          (eq.model || '').toLowerCase().includes(query) ||
+          eq.btu.toLowerCase().includes(query) ||
+          eq.location.toLowerCase().includes(query) ||
+          clientName.includes(query)
+        );
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl p-10 text-center border border-slate-200">
+            <p class="text-slate-500 font-medium">No se encontraron equipos para "${query}".</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(eq => {
+        const client = appState.clients.find(c => c.id === eq.clientId) || { name: 'Cliente sin asignar' };
+        return `
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-5 flex flex-col justify-between hover:shadow-md transition-shadow">
+            <div>
+              <div class="flex justify-between items-start gap-3">
+                <div class="space-y-1">
+                  <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-[#0284C7]">${eq.id}</span>
+                  <h3 class="text-base font-extrabold text-[#0F172A] leading-snug">${eq.brand} • ${eq.btu}</h3>
+                  <p class="text-xs text-slate-600 font-medium">${eq.model || 'Split Inverter'} • ${eq.gas}</p>
+                </div>
+
+                <div class="shrink-0 p-1.5 bg-white border border-slate-200 rounded-xl text-center">
+                  <div id="card-qr-${eq.id}" class="w-[72px] h-[72px] flex items-center justify-center"></div>
+                  <span class="block text-[9px] font-bold text-slate-700 mt-1">${eq.id}</span>
+                </div>
               </div>
-              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
-                <span class="block text-[10px] font-bold uppercase text-slate-400">Instalación</span>
-                <span class="text-sm font-extrabold text-[#0A2540] mt-0.5 block">${eq.installDate || 'N/A'}</span>
-              </div>
-              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
-                <span class="block text-[10px] font-bold uppercase text-slate-400">Tipo Equipo</span>
-                <span class="text-sm font-extrabold text-[#0A2540] mt-0.5 block">${eq.modelType || 'Split Inverter'}</span>
-              </div>
-              <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
-                <span class="block text-[10px] font-bold uppercase text-emerald-700">Próx. Servicio</span>
-                <span class="text-sm font-extrabold text-emerald-800 mt-0.5 block">${eq.nextMaintenance}</span>
+
+              <div class="mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-2 text-xs">
+                <div class="flex items-center gap-2 font-bold text-slate-800">
+                  <i data-lucide="user" class="w-4 h-4 text-[#0284C7] shrink-0"></i>
+                  <span class="truncate">${client.name}</span>
+                </div>
+                <div class="flex items-start gap-2 text-slate-600">
+                  <i data-lucide="map-pin" class="w-4 h-4 text-slate-400 shrink-0 mt-0.5"></i>
+                  <span class="line-clamp-2">${eq.location}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 text-slate-600 pt-0.5">
+                  <span class="flex items-center gap-1.5">
+                    <i data-lucide="wrench" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                    <span>Inst.: <strong>${eq.installDate || 'N/A'}</strong></span>
+                  </span>
+                  <span class="flex items-center gap-1.5">
+                    <i data-lucide="calendar-check" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                    <span>Próx.: <strong class="text-emerald-700">${eq.nextMaintenance}</strong></span>
+                  </span>
+                </div>
               </div>
             </div>
 
-            <!-- Botón Directo WhatsApp Cliente -->
-<!-- ... existing code ... -->
-    window.openEquipmentModal = function() {
+            <div class="grid grid-cols-2 gap-2.5 mt-4 pt-3 border-t border-slate-100">
+              <button onclick="openPublicQRFor('${eq.id}')" type="button" class="py-2.5 px-3 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors">
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Ver Ficha QR
+              </button>
+              <button onclick="openQRLabelModal('${eq.id}')" type="button" class="py-2.5 px-3 rounded-xl border border-slate-300 hover:border-[#0F172A] bg-white text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors">
+                <i data-lucide="printer" class="w-3.5 h-3.5"></i> Imprimir QR
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+
+      filtered.forEach(eq => {
+        const el = document.getElementById(`card-qr-${eq.id}`);
+        if (el) {
+          el.innerHTML = '';
+          new QRCode(el, {
+            text: getQRTargetUrl(eq.id),
+            width: 72,
+            height: 72,
+            colorDark: '#0F172A',
+            colorLight: '#FFFFFF',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        }
+      });
+    }
+
+    function openQRLabelModal(eqId) {
+      const eq = appState.equipments.find(e => e.id === eqId);
+      if (!eq) return;
+      const client = appState.clients.find(c => c.id === eq.clientId);
+
+      document.getElementById('label-eq-id').textContent = eq.id;
+      document.getElementById('label-eq-model').textContent = `${eq.brand} • ${eq.btu} (${eq.model || 'Split'})`;
+      document.getElementById('label-eq-client').textContent = client ? client.name : '';
+
+      const canvasContainer = document.getElementById('modal-qr-canvas');
+      canvasContainer.innerHTML = '';
+      new QRCode(canvasContainer, {
+        text: getQRTargetUrl(eq.id),
+        width: 150,
+        height: 150,
+        colorDark: '#0F172A',
+        colorLight: '#FFFFFF',
+        correctLevel: QRCode.CorrectLevel.H
+      });
+
+      openModal('modal-qr-label');
+    }
+
+    function printQRLabel() {
+      document.body.classList.add('printing-label');
+      window.print();
+      setTimeout(() => document.body.classList.remove('printing-label'), 500);
+    }
+
+    // --- PESTAÑA 3: VISTA PÚBLICA QR ---
+    function openPublicQRFor(eqId) {
+      selectedPublicEqId = eqId;
+      document.getElementById('public-qr-selector').value = eqId;
+      switchTab('public-qr');
+    }
+
+    function selectPublicEquipment(eqId) {
+      selectedPublicEqId = eqId;
+      renderPublicQRView();
+    }
+
+    function renderPublicQRView() {
+      const container = document.getElementById('public-qr-card');
+      const eq = appState.equipments.find(e => e.id === selectedPublicEqId) || appState.equipments[0];
+      if (!eq) {
+        container.innerHTML = `<div class="p-8 text-center text-slate-500">No hay equipos registrados.</div>`;
+        return;
+      }
+      selectedPublicEqId = eq.id;
+      const client = appState.clients.find(c => c.id === eq.clientId) || { name: 'Cliente asignado' };
+      const logs = appState.serviceLogs.filter(l => l.equipmentId === eq.id);
+
+      const waMsg = encodeURIComponent(`Hola Jesa Solutions (6035-4652), solicito servicio técnico para el equipo ${eq.id} (${eq.brand} ${eq.model || ''} ${eq.btu}) en ${eq.location}.`);
+      const waUrl = `https://wa.me/50760354652?text=${waMsg}`;
+
+      container.innerHTML = `
+        <div class="bg-[#0F172A] text-white p-6">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+              <div class="bg-white p-1.5 rounded-xl">
+                <svg width="32" height="32" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M42 28C27 35 17 50 17 67.5C17 91.5 36.5 111 60.5 111C71.5 111 81.5 106.9 89.2 100.1C81.8 104.5 73.1 107 63.8 107C39.8 107 20.3 87.5 20.3 63.5C20.3 48.5 27.9 35.3 39.5 27.5L42 28Z" fill="#0284C7"/>
+                  <path d="M53 10H70L60 47H76L44 96L53 58H38L53 10Z" fill="#F37021"/>
+                </svg>
+              </div>
+              <div>
+                <div class="font-extrabold text-base">JESA <span class="text-[#F37021]">SOLUTIONS</span></div>
+                <div class="text-[11px] text-sky-200">Hoja de Vida Técnica del Equipo</div>
+              </div>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-[#F37021] text-white text-xs font-extrabold tracking-wide">${eq.id}</span>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-white/15">
+            <h2 class="text-xl font-extrabold">${eq.brand} • ${eq.btu}</h2>
+            <p class="text-xs text-sky-200 font-medium mt-0.5">Modelo: ${eq.model || 'Split Inverter'}</p>
+            <p class="text-xs text-white/90 mt-1.5 font-semibold">Cliente: ${client.name}</p>
+            <p class="text-xs text-slate-300 mt-1 flex items-center gap-1.5">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5 text-[#F37021] shrink-0"></i> ${eq.location}
+            </p>
+          </div>
+        </div>
+
+        <div class="p-6 space-y-6">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+              <span class="block text-[10px] font-bold uppercase text-slate-400">Refrigerante</span>
+              <span class="text-xs sm:text-sm font-extrabold text-[#0F172A] mt-0.5 block">${eq.gas}</span>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+              <span class="block text-[10px] font-bold uppercase text-slate-400">Capacidad</span>
+              <span class="text-xs sm:text-sm font-extrabold text-[#0F172A] mt-0.5 block">${eq.btu}</span>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+              <span class="block text-[10px] font-bold uppercase text-slate-400">Instalación</span>
+              <span class="text-xs sm:text-sm font-extrabold text-[#0F172A] mt-0.5 block">${eq.installDate || 'N/A'}</span>
+            </div>
+            <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
+              <span class="block text-[10px] font-bold uppercase text-emerald-700">Próx. Mant.</span>
+              <span class="text-xs sm:text-sm font-extrabold text-emerald-800 mt-0.5 block">${eq.nextMaintenance}</span>
+            </div>
+          </div>
+
+          <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition-all">
+            <i data-lucide="message-circle" class="w-5 h-5"></i> Contactar a Jesa Solutions (6035-4652)
+          </a>
+
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-extrabold text-[#0F172A] flex items-center gap-1.5">
+                <i data-lucide="history" class="w-4 h-4 text-[#F37021]"></i> Historial de Servicios (${logs.length})
+              </h3>
+              <button onclick="openServiceLogModal('${eq.id}')" type="button" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white flex items-center gap-1 transition-colors">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Agregar Mantenimiento / Visita
+              </button>
+            </div>
+
+            <div class="space-y-3">
+              ${logs.length === 0 ? `
+                <div class="p-5 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-center text-xs text-slate-500">
+                  Sin visitas registradas todavía para este equipo.
+                </div>
+              ` : logs.map(log => `
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold text-[#0284C7]">${log.type}</span>
+                    <span class="text-xs font-semibold text-slate-600 bg-white px-2.5 py-0.5 rounded-full border border-slate-200">${formatDisplayDate(log.date)}</span>
+                  </div>
+                  <p class="text-xs text-slate-700 leading-relaxed">${log.work}</p>
+                  <div class="pt-2 border-t border-slate-200/70 flex flex-wrap justify-between gap-2 text-[11px] text-slate-500">
+                    <span><strong>Materiales / Repuestos:</strong> ${log.parts || 'N/A'}</span>
+                    <span><strong>Técnico:</strong> ${log.tech}</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    // --- PESTAÑA 4: CATÁLOGO DE SERVICIOS ---
+    function renderCatalogTable() {
+      const tbody = document.getElementById('catalog-table-body');
+      tbody.innerHTML = appState.catalog.map(srv => `
+        <tr class="hover:bg-slate-50 transition-colors">
+          <td class="py-3.5 px-4 font-bold text-[#0F172A]">${srv.code}</td>
+          <td class="py-3.5 px-4">
+            <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-50 text-[#0284C7] border border-sky-200/60">${srv.category}</span>
+          </td>
+          <td class="py-3.5 px-4 text-slate-800 font-medium">${srv.description}</td>
+          <td class="py-3.5 px-4 text-right font-extrabold text-[#0F172A]">${formatCurrency(srv.price)}</td>
+          <td class="py-3.5 px-4 text-center">
+            <div class="inline-flex items-center gap-1.5">
+              <button onclick="openCatalogModal('${srv.id}')" type="button" class="p-2 rounded-lg text-slate-600 hover:text-[#0284C7] hover:bg-sky-50 transition-colors" title="Editar">
+                <i data-lucide="edit-2" class="w-4 h-4"></i>
+              </button>
+              <button onclick="deleteCatalogService('${srv.id}')" type="button" class="p-2 rounded-lg text-slate-600 hover:text-red-600 hover:bg-red-50 transition-colors" title="Eliminar">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    // --- MODALES Y FORMULARIOS ---
+    function openModal(id) {
+      const m = document.getElementById(id);
+      if (m) {
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+      lucide.createIcons();
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      if (m) {
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+    }
+
+    function openClientModal() {
+      document.getElementById('cli-name').value = '';
+      document.getElementById('cli-ruc').value = '';
+      document.getElementById('cli-phone').value = '';
+      document.getElementById('cli-email').value = '';
+      document.getElementById('cli-address').value = '';
+      openModal('modal-client');
+    }
+
+    function handleSaveClient(e) {
+      e.preventDefault();
+      const newClient = {
+        id: 'CLI-' + String(appState.clients.length + 1).padStart(3, '0') + '-' + Math.floor(Math.random() * 89 + 10),
+        name: document.getElementById('cli-name').value.trim(),
+        ruc: document.getElementById('cli-ruc').value.trim(),
+        phone: document.getElementById('cli-phone').value.trim(),
+        email: document.getElementById('cli-email').value.trim(),
+        address: document.getElementById('cli-address').value.trim()
+      };
+      appState.clients.push(newClient);
+      saveState();
+      populateClientSelectors();
+      document.getElementById('doc-client-select').value = newClient.id;
+      document.getElementById('doc-direct-client-box').classList.add('hidden');
+      renderDocPreview();
+      closeModal('modal-client');
+      showToast(`Cliente "${newClient.name}" guardado`);
+    }
+
+    function openEquipmentModal() {
       const nextNum = 101 + appState.equipments.length;
       document.getElementById('eq-id').value = `AC-00${nextNum}`;
       document.getElementById('eq-brand').value = '';
+      document.getElementById('eq-model').value = '';
       document.getElementById('eq-location').value = '';
-      document.getElementById('eq-install-date').value = new Date().toISOString().split('T')[0];
 
-      const futureDate = new Date();
-      futureDate.setMonth(futureDate.getMonth() + 6);
-      document.getElementById('eq-next-maint').value = futureDate.toISOString().split('T')[0];
+      const today = new Date();
+      document.getElementById('eq-install-date').value = today.toISOString().split('T')[0];
+
+      const future = new Date();
+      future.setMonth(future.getMonth() + 6);
+      document.getElementById('eq-next-maint').value = future.toISOString().split('T')[0];
 
       populateClientSelectors();
       openModal('modal-equipment');
-    };
+    }
 
-    window.handleSaveEquipment = async function(e) {
+    function handleSaveEquipment(e) {
       e.preventDefault();
       const newEq = {
         id: document.getElementById('eq-id').value.trim(),
         clientId: document.getElementById('eq-client').value,
         brand: document.getElementById('eq-brand').value.trim(),
-        modelType: 'Split Inverter',
+        model: document.getElementById('eq-model').value.trim(),
         btu: document.getElementById('eq-btu').value,
         gas: document.getElementById('eq-gas').value,
-        location: document.getElementById('eq-location').value.trim(),
-        installDate: document.getElementById('eq-install-date').value || new Date().toISOString().split('T')[0],
-        nextMaintenance: document.getElementById('eq-next-maint').value
+        installDate: document.getElementById('eq-install-date').value,
+        nextMaintenance: document.getElementById('eq-next-maint').value,
+        location: document.getElementById('eq-location').value.trim()
       };
       appState.equipments.unshift(newEq);
-      await persistStateToCloud();
+      selectedPublicEqId = newEq.id;
+      saveState();
       populatePublicQRSelector();
       renderEquipmentGrid();
+      renderPublicQRView();
       closeModal('modal-equipment');
-      showToast(`Equipo ${newEq.id} y su QR generados`);
-    };
+      showToast(`Equipo ${newEq.id} registrado con su QR`);
+    }
 
-    window.openServiceLogModal = function(eqId) {
-<!-- ... existing code ... -->
+    function openServiceLogModal(eqId) {
+      document.getElementById('log-eq-id').value = eqId;
+      document.getElementById('log-date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('log-work').value = '';
+      document.getElementById('log-parts').value = '';
+
+      const next = new Date();
+      next.setMonth(next.getMonth() + 6);
+      document.getElementById('log-next-maint').value = next.toISOString().split('T')[0];
+
+      openModal('modal-service-log');
+    }
+
+    function handleSaveServiceLog(e) {
+      e.preventDefault();
+      const eqId = document.getElementById('log-eq-id').value;
+      const newLog = {
+        id: 'SRV-' + Date.now(),
+        equipmentId: eqId,
+        date: document.getElementById('log-date').value,
+        type: document.getElementById('log-type').value,
+        work: document.getElementById('log-work').value.trim(),
+        parts: document.getElementById('log-parts').value.trim(),
+        tech: document.getElementById('log-tech').value.trim()
+      };
+      appState.serviceLogs.unshift(newLog);
+
+      const nextMaint = document.getElementById('log-next-maint').value;
+      if (nextMaint) {
+        const eq = appState.equipments.find(item => item.id === eqId);
+        if (eq) eq.nextMaintenance = nextMaint;
+      }
+
+      saveState();
+      renderPublicQRView();
+      renderEquipmentGrid();
+      closeModal('modal-service-log');
+      showToast('Visita agregada al historial del equipo');
+    }
+
+    function openCatalogModal(srvId = null) {
+      if (srvId) {
+        const srv = appState.catalog.find(s => s.id === srvId);
+        if (!srv) return;
+        document.getElementById('modal-catalog-title').textContent = 'Editar Servicio';
+        document.getElementById('cat-edit-id').value = srv.id;
+        document.getElementById('cat-code').value = srv.code;
+        document.getElementById('cat-category').value = srv.category;
+        document.getElementById('cat-desc').value = srv.description;
+        document.getElementById('cat-price').value = srv.price;
+      } else {
+        document.getElementById('modal-catalog-title').textContent = 'Nuevo Servicio';
+        document.getElementById('cat-edit-id').value = '';
+        document.getElementById('cat-code').value = `SRV-${String(appState.catalog.length + 1).padStart(3, '0')}`;
+        document.getElementById('cat-category').value = 'Refrigeración';
+        document.getElementById('cat-desc').value = '';
+        document.getElementById('cat-price').value = '';
+      }
+      openModal('modal-catalog');
+    }
+
+    function handleSaveCatalogService(e) {
+      e.preventDefault();
+      const editId = document.getElementById('cat-edit-id').value;
+      const code = document.getElementById('cat-code').value.trim();
+      const category = document.getElementById('cat-category').value;
+      const description = document.getElementById('cat-desc').value.trim();
+      const price = parseFloat(document.getElementById('cat-price').value) || 0;
+
+      if (editId) {
+        const idx = appState.catalog.findIndex(s => s.id === editId);
+        if (idx !== -1) {
+          appState.catalog[idx] = { id: editId, code, category, description, price };
+        }
+        showToast('Servicio actualizado');
+      } else {
+        appState.catalog.push({
+          id: 'CAT-' + Date.now(),
+          code,
+          category,
+          description,
+          price
+        });
+        showToast('Servicio agregado al catálogo');
+      }
+
+      saveState();
+      populateCatalogSelector();
+      renderCatalogTable();
+      closeModal('modal-catalog');
+    }
+
+    function deleteCatalogService(srvId) {
+      appState.catalog = appState.catalog.filter(s => s.id !== srvId);
+      saveState();
+      populateCatalogSelector();
+      renderCatalogTable();
+      showToast('Servicio eliminado');
+    }
+
+    function confirmResetDemo() {
+      openModal('modal-confirm-demo');
+    }
+
+    function executeResetDemo() {
+      appState = JSON.parse(JSON.stringify(DEFAULT_DEMO_DATA));
+      currentDocItems = [
+        { id: 'ITEM-1', description: 'Mantenimiento preventivo Split 9,000 - 18,000 BTU', qty: 1, price: 45.00 }
+      ];
+      selectedPublicEqId = 'AC-00101';
+      saveState();
+      refreshAllUI();
+      closeModal('modal-confirm-demo');
+      showToast('Datos demo restaurados');
+    }
+
     // --- POBLADORES DE SELECTORES ---
     function populateClientSelectors() {
-      const optionsHtml = appState.clients.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      const clientOpts = appState.clients.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
       const docSelect = document.getElementById('doc-client-select');
-      const eqSelect = document.getElementById('eq-client');
-      const prevDocVal = docSelect.value;
-      docSelect.innerHTML = optionsHtml + `<option value="__DIRECT__">✍️ Ingreso directo de cliente...</option>`;
-      if (prevDocVal && (prevDocVal === '__DIRECT__' || appState.clients.some(c => c.id === prevDocVal))) {
-        docSelect.value = prevDocVal;
+      const prevVal = docSelect.value;
+      docSelect.innerHTML = `${clientOpts}<option value="__DIRECT__">Ingreso directo (sin guardar)</option>`;
+
+      if (prevVal === '__DIRECT__' || appState.clients.some(c => c.id === prevVal)) {
+        docSelect.value = prevVal;
       }
-      if (eqSelect) eqSelect.innerHTML = optionsHtml;
+
+      const eqSelect = document.getElementById('eq-client');
+      if (eqSelect) {
+        const prevEqClient = eqSelect.value;
+        eqSelect.innerHTML = clientOpts;
+        if (prevEqClient && appState.clients.some(c => c.id === prevEqClient)) {
+          eqSelect.value = prevEqClient;
+        }
+      }
     }
 
     function populateCatalogSelector() {
-<!-- ... existing code ... -->
+      const select = document.getElementById('doc-catalog-select');
+      select.innerHTML = appState.catalog.map(s =>
+        `<option value="${s.id}">[${s.category}] ${s.description} — $${Number(s.price).toFixed(2)}</option>`
+      ).join('');
+    }
+
+    function populatePublicQRSelector() {
+      const select = document.getElementById('public-qr-selector');
+      select.innerHTML = appState.equipments.map(eq => {
+        const cli = appState.clients.find(c => c.id === eq.clientId);
+        return `<option value="${eq.id}">${eq.id} — ${eq.brand} (${cli ? cli.name : 'Cliente'})</option>`;
+      }).join('');
+      if (selectedPublicEqId && appState.equipments.some(e => e.id === selectedPublicEqId)) {
+        select.value = selectedPublicEqId;
+      }
+    }
+
+    function refreshAllUI() {
+      populateClientSelectors();
+      populateCatalogSelector();
+      populatePublicQRSelector();
+      renderDocItemsEditor();
+      renderDocPreview();
+      renderSavedDocsList();
+      renderEquipmentGrid();
+      renderPublicQRView();
+      renderCatalogTable();
+    }
+
+    // --- ARRANQUE INICIAL ---
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('doc-date').value = new Date().toISOString().split('T')[0];
+
+      const params = new URLSearchParams(window.location.search);
+      const eqParam = params.get('equipo');
+      if (eqParam) {
+        selectedPublicEqId = eqParam;
+        refreshAllUI();
+        switchTab('public-qr');
+      } else {
+        refreshAllUI();
+      }
+
+      saveState();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
