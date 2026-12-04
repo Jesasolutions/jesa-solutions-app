@@ -1,0 +1,475 @@
+<!-- ... existing code ... -->
+          <!-- Selector de Cliente -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-semibold text-slate-600">Cliente / Empresa</label>
+              <button type="button" onclick="openClientModal()" class="text-xs font-semibold text-[#F37021] hover:underline flex items-center gap-1">
+                <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> + Cliente Rápido
+              </button>
+            </div>
+            <select id="doc-client-select" onchange="handleDocClientChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-800 focus:ring-2 focus:ring-[#F37021] outline-none">
+              <!-- Se llena dinámicamente -->
+            </select>
+            <div id="doc-direct-client-box" class="hidden mt-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <input type="text" id="doc-direct-name" oninput="renderDocPreview()" placeholder="Nombre o Empresa del cliente *" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 outline-none focus:border-[#F37021]" />
+              <div class="grid grid-cols-2 gap-2">
+                <input type="text" id="doc-direct-ruc" oninput="renderDocPreview()" placeholder="RUC / Cédula" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-[#F37021]" />
+                <input type="text" id="doc-direct-phone" oninput="renderDocPreview()" placeholder="Teléfono / WhatsApp" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-[#F37021]" />
+              </div>
+              <input type="text" id="doc-direct-address" oninput="renderDocPreview()" placeholder="Dirección / PH" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-[#F37021]" />
+            </div>
+          </div>
+
+          <!-- Selector Rápido del Catálogo de Servicios -->
+<!-- ... existing code ... -->
+      <form onsubmit="handleSaveEquipment(event)" class="space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">ID Equipo (Automático)</label>
+            <input type="text" id="eq-id" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-bold text-[#0284C7] outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Cliente Propietario *</label>
+            <select id="eq-client" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Marca y Modelo *</label>
+            <input type="text" id="eq-brand" required placeholder="Ej. Panasonic Split Inverter" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Capacidad (BTU) *</label>
+            <select id="eq-btu" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]">
+              <option value="9,000 BTU">9,000 BTU</option>
+              <option value="12,000 BTU">12,000 BTU</option>
+              <option value="18,000 BTU" selected>18,000 BTU</option>
+              <option value="24,000 BTU">24,000 BTU</option>
+              <option value="36,000 BTU">36,000 BTU</option>
+              <option value="60,000 BTU (5 Ton)">60,000 BTU (5 Ton)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tipo de Gas</label>
+            <select id="eq-gas" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]">
+              <option value="Gas R410A">Gas R410A</option>
+              <option value="Gas R32">Gas R32</option>
+              <option value="Gas R22">Gas R22</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha Instalación *</label>
+            <input type="date" id="eq-install-date" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Próx. Mantenimiento *</label>
+            <input type="date" id="eq-next-maint" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Ubicación Exacta / PH / Área *</label>
+          <input type="text" id="eq-location" required placeholder="Ej. Sala de Reuniones Principal (PH Financial Park, Piso 14)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#F37021]" />
+        </div>
+        <div class="pt-3 flex justify-end gap-2">
+<!-- ... existing code ... -->
+    // --- DATOS DEMO PRECARGADOS OFICIALES DE JESA SOLUTIONS ---
+    const DEFAULT_DEMO_DATA = {
+      clients: [
+        {
+          id: 'CLI-001',
+          name: 'Inversiones Costa del Este S.A.',
+          ruc: '155689421-2-2021 DV 45',
+          phone: '6210-8890',
+          email: 'mantenimiento@costadelesteinv.com',
+          address: 'PH Financial Park, Piso 14, Costa del Este'
+        },
+        {
+          id: 'CLI-002',
+          name: 'Carlos Mendoza',
+          ruc: '8-745-1920',
+          phone: '6674-3312',
+          email: 'cmendoza.pty@gmail.com',
+          address: 'PH Camino de Cruces, Casa 18, El Dorado'
+        },
+        {
+          id: 'CLI-003',
+          name: 'Clínica Dental Regency',
+          ruc: '155702114-2-2022 DV 18',
+          phone: '398-4410',
+          email: 'admin@dentalregency.pa',
+          address: 'PH Regency Park, Local 4B, Vía España'
+        }
+      ],
+      equipments: [
+        {
+          id: 'AC-00101',
+          clientId: 'CLI-001',
+          brand: 'Panasonic',
+          modelType: 'Split Inverter',
+          btu: '24,000 BTU',
+          gas: 'Gas R410A',
+          location: 'Sala de Reuniones Principal (PH Financial Park, Piso 14, Costa del Este)',
+          installDate: '2025-07-15',
+          nextMaintenance: '2027-01-15'
+        },
+        {
+          id: 'AC-00102',
+          clientId: 'CLI-002',
+          brand: 'LG Dual Inverter',
+          modelType: 'Split Inverter',
+          btu: '18,000 BTU',
+          gas: 'Gas R32',
+          location: 'Recámara Principal (PH Camino de Cruces, Casa 18, El Dorado)',
+          installDate: '2025-06-20',
+          nextMaintenance: '2026-12-20'
+        },
+        {
+          id: 'AC-00103',
+          clientId: 'CLI-003',
+          brand: 'Samsung WindFree',
+          modelType: 'Split Inverter',
+          btu: '24,000 BTU',
+          gas: 'Gas R410A',
+          location: 'Área de Recepción y Consultorio 1 (PH Regency Park, Local 4B)',
+          installDate: '2025-08-10',
+          nextMaintenance: '2027-02-10'
+        }
+      ],
+      serviceLogs: [
+        {
+          id: 'SRV-001',
+          equipmentId: 'AC-00101',
+          date: '2026-07-15',
+          type: 'Mantenimiento Preventivo',
+          work: 'Lavado profundo a presión de serpentín evaporador y condensador, limpieza de turbina, destape de línea de drenaje y medición de amperaje (8.4A).',
+          parts: 'Químico limpiador biodegradable y pastilla antibacterial',
+          tech: 'Jesús Sánchez'
+        },
+        {
+          id: 'SRV-002',
+          equipmentId: 'AC-00101',
+          date: '2026-01-14',
+          type: 'Mantenimiento Preventivo',
+          work: 'Mantenimiento semestral preventivo completo, ajuste de borneras eléctricas y verificación de presión de refrigerante R410A (125 PSI).',
+          parts: 'Filtros lavados, cinta aislante térmica',
+          tech: 'Jesús Sánchez'
+        },
+        {
+          id: 'SRV-003',
+          equipmentId: 'AC-00102',
+          date: '2026-06-20',
+          type: 'Mantenimiento Preventivo',
+          work: 'Limpieza integral de unidad interior y exterior, calibración de sensores de temperatura y prueba de enfriamiento.',
+          parts: 'Insumos de limpieza preventiva',
+          tech: 'Jesús Sánchez'
+        },
+        {
+          id: 'SRV-004',
+          equipmentId: 'AC-00103',
+          date: '2026-08-10',
+          type: 'Carga de Gas Refrigerante',
+          work: 'Corrección de microfuga en tuerca flare de alta presión, vacío del sistema y recarga completa de refrigerante R410A.',
+          parts: 'Gas refrigerante R410A, tuerca flare 1/2"',
+          tech: 'Jesús Sánchez'
+        }
+      ],
+      catalog: [
+        { id: 'CAT-01', code: 'REF-001', category: 'Refrigeración', description: 'Mantenimiento preventivo Split 9,000 - 18,000 BTU', price: 45.00 },
+        { id: 'CAT-02', code: 'REF-002', category: 'Refrigeración', description: 'Mantenimiento preventivo Split 24,000 - 36,000 BTU', price: 65.00 },
+        { id: 'CAT-03', code: 'REF-003', category: 'Refrigeración', description: 'Instalación básica de aire acondicionado Split (hasta 18k BTU)', price: 150.00 },
+        { id: 'CAT-04', code: 'REF-004', category: 'Refrigeración', description: 'Carga de gas refrigerante R410A / R32 y revisión de fugas', price: 75.00 },
+        { id: 'CAT-05', code: 'REF-005', category: 'Refrigeración', description: 'Visita de diagnóstico y revisión técnica especializada', price: 30.00 },
+        { id: 'CAT-06', code: 'ELE-001', category: 'Electricidad', description: 'Instalación o reemplazo de tomacorriente 110V / 220V', price: 40.00 },
+        { id: 'CAT-07', code: 'ELE-002', category: 'Electricidad', description: 'Balanceo de cargas y mantenimiento de tablero eléctrico', price: 85.00 },
+        { id: 'CAT-08', code: 'ELE-003', category: 'Electricidad', description: 'Instalación de luminaria LED o abanico de techo', price: 35.00 },
+        { id: 'CAT-09', code: 'TI-001', category: 'Redes y TI', description: 'Mantenimiento preventivo y optimización de PC / Laptop', price: 35.00 },
+        { id: 'CAT-10', code: 'TI-002', category: 'Redes y TI', description: 'Configuración de red Wi-Fi, router o punto de acceso', price: 50.00 }
+      ],
+      savedDocuments: []
+    };
+
+    const LOCAL_STORAGE_KEY = 'jesa_solutions_system_v1';
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.clients) && Array.isArray(parsed.equipments)) {
+            return parsed;
+          }
+        }
+      } catch (err) {
+        console.warn('No se pudo leer localStorage:', err);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_DEMO_DATA));
+    }
+
+    // Estado Global en Memoria (inicializado desde localStorage o demo)
+    let appState = loadLocalState();
+    let currentDocItems = [
+      { id: 'ITEM-1', description: 'Mantenimiento preventivo Split 9,000 - 18,000 BTU', qty: 1, price: 45.00 }
+    ];
+    let selectedPublicEqId = (appState.equipments[0] && appState.equipments[0].id) || 'AC-00101';
+
+    // Variables Firebase
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let stateDocRef = null;
+
+    // Inicialización de persistencia en localStorage + nube opcional
+    async function initCloudStorage() {
+      const badge = document.getElementById('cloud-status-badge');
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appState));
+        badge.textContent = 'Guardado Local';
+        badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/30';
+
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          return;
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'jesa-solutions-app';
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        currentUser = auth.currentUser;
+        if (!currentUser) return;
+
+        stateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'jesa_system', 'main_state');
+
+        const snap = await getDoc(stateDocRef);
+        if (snap.exists() && snap.data().payload) {
+          appState = JSON.parse(snap.data().payload);
+          localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appState));
+          refreshAllUI();
+        } else {
+          await persistStateToCloud();
+        }
+
+        onSnapshot(
+          stateDocRef,
+          (docSnap) => {
+            if (docSnap.exists() && docSnap.data().payload) {
+              const incoming = JSON.parse(docSnap.data().payload);
+              appState = incoming;
+              localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appState));
+              refreshAllUI();
+            }
+            badge.textContent = 'Nube + Local';
+            badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+          },
+          (error) => {
+            console.error('Error en sincronización:', error);
+          }
+        );
+      } catch (err) {
+        console.warn('Usando almacenamiento local:', err);
+      }
+    }
+
+    async function persistStateToCloud() {
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.warn('Error guardando en localStorage:', err);
+      }
+      if (!db || !currentUser || !stateDocRef) return;
+      try {
+        await setDoc(stateDocRef, {
+          payload: JSON.stringify(appState),
+          updatedAt: new Date().toISOString()
+        });
+      } catch (err) {
+        console.error('Error guardando en nube:', err);
+      }
+    }
+
+    // --- UTILIDADES UI ---
+<!-- ... existing code ... -->
+    window.handleDocClientChange = function() {
+      const val = document.getElementById('doc-client-select').value;
+      const directBox = document.getElementById('doc-direct-client-box');
+      if (val === '__DIRECT__') {
+        directBox.classList.remove('hidden');
+      } else {
+        directBox.classList.add('hidden');
+      }
+      renderDocPreview();
+    };
+
+    window.renderDocPreview = function() {
+      const type = document.getElementById('doc-type').value;
+      const number = document.getElementById('doc-number').value || '001';
+      const dateVal = document.getElementById('doc-date').value;
+      const clientId = document.getElementById('doc-client-select').value;
+      const applyItbms = document.getElementById('doc-apply-itbms').checked;
+
+      document.getElementById('prev-doc-type').textContent = type;
+      document.getElementById('prev-doc-number').textContent = number;
+      document.getElementById('prev-doc-date').textContent = formatDisplayDate(dateVal);
+
+      document.getElementById('prev-client-label').textContent = type === 'COTIZACIÓN' ? 'Cotizar a:' : 'Facturar a:';
+      if (clientId === '__DIRECT__') {
+        const dName = document.getElementById('doc-direct-name').value.trim() || 'Cliente por Definir';
+        const dRuc = document.getElementById('doc-direct-ruc').value.trim();
+        const dPhone = document.getElementById('doc-direct-phone').value.trim();
+        const dAddr = document.getElementById('doc-direct-address').value.trim();
+        document.getElementById('prev-client-name').textContent = dName;
+        document.getElementById('prev-client-ruc').textContent = dRuc ? `RUC / Cédula: ${dRuc}` : '';
+        document.getElementById('prev-client-address').textContent = dAddr;
+        document.getElementById('prev-client-phone').textContent = dPhone ? `Tel: ${dPhone}` : '';
+      } else {
+        const client = appState.clients.find(c => c.id === clientId) || appState.clients[0];
+        if (client) {
+          document.getElementById('prev-client-name').textContent = client.name;
+          document.getElementById('prev-client-ruc').textContent = client.ruc ? `RUC / Cédula: ${client.ruc}` : '';
+          document.getElementById('prev-client-address').textContent = client.address || '';
+          document.getElementById('prev-client-phone').textContent = client.phone ? `Tel: ${client.phone}` : '';
+        }
+      }
+
+      // Mostrar/ocultar validez de 15 días según sea cotización o factura
+<!-- ... existing code ... -->
+    window.saveDocumentToHistory = async function() {
+      const type = document.getElementById('doc-type').value;
+      const number = document.getElementById('doc-number').value;
+      const date = document.getElementById('doc-date').value;
+      const clientId = document.getElementById('doc-client-select').value;
+      const client = appState.clients.find(c => c.id === clientId);
+      const directName = document.getElementById('doc-direct-name')?.value.trim();
+      const clientName = clientId === '__DIRECT__'
+        ? (directName || 'Cliente Directo')
+        : (client ? client.name : 'Cliente General');
+      const applyItbms = document.getElementById('doc-apply-itbms').checked;
+
+      const subtotal = currentDocItems.reduce((acc, it) => acc + (it.qty * it.price), 0);
+      const total = applyItbms ? subtotal * 1.07 : subtotal;
+
+      const docRecord = {
+        id: 'DOC-' + Date.now(),
+        type,
+        number,
+        date,
+        clientId,
+        clientName,
+        items: JSON.parse(JSON.stringify(currentDocItems)),
+        applyItbms,
+        total
+      };
+
+      appState.savedDocuments.unshift(docRecord);
+      await persistStateToCloud();
+      renderSavedDocsList();
+      showToast(`${type} ${number} guardada en el historial`);
+    };
+
+    window.loadSavedDocument = function(docId) {
+      const found = appState.savedDocuments.find(d => d.id === docId);
+      if (!found) return;
+      document.getElementById('doc-type').value = found.type;
+      document.getElementById('doc-number').value = found.number;
+      document.getElementById('doc-date').value = found.date;
+      if (found.clientId === '__DIRECT__') {
+        document.getElementById('doc-client-select').value = '__DIRECT__';
+        document.getElementById('doc-direct-client-box').classList.remove('hidden');
+        document.getElementById('doc-direct-name').value = found.clientName || '';
+      } else if (found.clientId) {
+        document.getElementById('doc-client-select').value = found.clientId;
+        document.getElementById('doc-direct-client-box').classList.add('hidden');
+      }
+      document.getElementById('doc-apply-itbms').checked = found.applyItbms !== false;
+      currentDocItems = JSON.parse(JSON.stringify(found.items));
+      renderDocItemsEditor();
+      renderDocPreview();
+      showToast(`Cargado documento ${found.number}`);
+    };
+
+    function renderSavedDocsList() {
+<!-- ... existing code ... -->
+          <!-- Ficha Técnica Rápida -->
+          <div class="p-6 space-y-6">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+                <span class="block text-[10px] font-bold uppercase text-slate-400">Refrigerante</span>
+                <span class="text-sm font-extrabold text-[#0A2540] mt-0.5 block">${eq.gas}</span>
+              </div>
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+                <span class="block text-[10px] font-bold uppercase text-slate-400">Instalación</span>
+                <span class="text-sm font-extrabold text-[#0A2540] mt-0.5 block">${eq.installDate || 'N/A'}</span>
+              </div>
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+                <span class="block text-[10px] font-bold uppercase text-slate-400">Tipo Equipo</span>
+                <span class="text-sm font-extrabold text-[#0A2540] mt-0.5 block">${eq.modelType || 'Split Inverter'}</span>
+              </div>
+              <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
+                <span class="block text-[10px] font-bold uppercase text-emerald-700">Próx. Servicio</span>
+                <span class="text-sm font-extrabold text-emerald-800 mt-0.5 block">${eq.nextMaintenance}</span>
+              </div>
+            </div>
+
+            <!-- Botón Directo WhatsApp Cliente -->
+<!-- ... existing code ... -->
+    window.openEquipmentModal = function() {
+      const nextNum = 101 + appState.equipments.length;
+      document.getElementById('eq-id').value = `AC-00${nextNum}`;
+      document.getElementById('eq-brand').value = '';
+      document.getElementById('eq-location').value = '';
+      document.getElementById('eq-install-date').value = new Date().toISOString().split('T')[0];
+
+      const futureDate = new Date();
+      futureDate.setMonth(futureDate.getMonth() + 6);
+      document.getElementById('eq-next-maint').value = futureDate.toISOString().split('T')[0];
+
+      populateClientSelectors();
+      openModal('modal-equipment');
+    };
+
+    window.handleSaveEquipment = async function(e) {
+      e.preventDefault();
+      const newEq = {
+        id: document.getElementById('eq-id').value.trim(),
+        clientId: document.getElementById('eq-client').value,
+        brand: document.getElementById('eq-brand').value.trim(),
+        modelType: 'Split Inverter',
+        btu: document.getElementById('eq-btu').value,
+        gas: document.getElementById('eq-gas').value,
+        location: document.getElementById('eq-location').value.trim(),
+        installDate: document.getElementById('eq-install-date').value || new Date().toISOString().split('T')[0],
+        nextMaintenance: document.getElementById('eq-next-maint').value
+      };
+      appState.equipments.unshift(newEq);
+      await persistStateToCloud();
+      populatePublicQRSelector();
+      renderEquipmentGrid();
+      closeModal('modal-equipment');
+      showToast(`Equipo ${newEq.id} y su QR generados`);
+    };
+
+    window.openServiceLogModal = function(eqId) {
+<!-- ... existing code ... -->
+    // --- POBLADORES DE SELECTORES ---
+    function populateClientSelectors() {
+      const optionsHtml = appState.clients.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      const docSelect = document.getElementById('doc-client-select');
+      const eqSelect = document.getElementById('eq-client');
+      const prevDocVal = docSelect.value;
+      docSelect.innerHTML = optionsHtml + `<option value="__DIRECT__">✍️ Ingreso directo de cliente...</option>`;
+      if (prevDocVal && (prevDocVal === '__DIRECT__' || appState.clients.some(c => c.id === prevDocVal))) {
+        docSelect.value = prevDocVal;
+      }
+      if (eqSelect) eqSelect.innerHTML = optionsHtml;
+    }
+
+    function populateCatalogSelector() {
+<!-- ... existing code ... -->
